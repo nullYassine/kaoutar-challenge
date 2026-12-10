@@ -1,5 +1,6 @@
 import Exercise, { Arabic, CopyButton } from './Exercise';
 import Flashcards from './Flashcards';
+import ListeningPlayer from './ListeningPlayer';
 import { useRecord } from '../hooks';
 import { words, rules, texts, grammarQuestions, speaking } from '../data/tag01';
 import { dailyModel, dailyModelArabic, expressions, pronunciation, readingArabic, rolePlay, vocabularyExamples, writingAssignment } from '../data/tag01Supplement';
@@ -229,6 +230,12 @@ export default function Training({mod, tab}: {mod: number; tab: number}) {
         <li>Detailverstehen · 8 Min.</li><li>Shadowing · 12 Min.</li><li>Zusammenfassung · 5 Min.</li></ol>
       <Arabic text="ابدئي بالتحضير، ثم استمعي للفكرة العامة. استمعي مرة أخرى للتفاصيل، ثم كرري مقطعًا قصيرًا بصوت عالٍ. في النهاية لخصي ما سمعتِه."/>
     </section>}
+    <section className="card">
+      <h3>Hörübung · Eine Änderung im Tagesablauf</h3>
+      <ListeningPlayer text="Hallo Lina, heute fängt mein Deutschkurs erst um zehn Uhr an. Deshalb gehe ich um acht Uhr einkaufen. Nach dem Kurs fahre ich direkt zur Arbeit. Heute mache ich schon um sieben Uhr Feierabend."/>
+      {!lesson && <Exercise id="1:listen:daily-routine" question="Wann beginnt der Kurs und was macht die Person vorher?"
+        model="Der Kurs beginnt um zehn Uhr. Um acht Uhr geht die Person einkaufen."/>}
+    </section>
     {!lesson && questions([['Höre zuerst auf das Thema. Worum geht es in dem Ausschnitt?'], ['Welche Aktivitäten werden erwähnt?'],
       ['Wähle einen kurzen Ausschnitt aus. Höre ihn erneut und sprich direkt nach. Welche Wörter sind schwierig?'],
       ['Fasse den gehörten Ausschnitt in drei Sätzen zusammen.']], 'listen')}

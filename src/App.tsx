@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { liveQuery } from 'dexie';
 import { Link, Routes, Route, useParams } from 'react-router-dom';
 import { ChevronRight, House } from 'lucide-react';
@@ -9,6 +9,8 @@ import curriculum from './data/curriculum.json';
 import { db } from './database/db';
 import { useRecord } from './hooks';
 import { boundedScore, grade } from './scoring';
+
+const DailyTraining = lazy(() => import('./components/DailyTraining'));
 
 const modules = [
   {name:'Grammatik', minutes:25, points:15, color:'#345ba4'},
@@ -112,12 +114,11 @@ function Result() {
   </>;
 }
 
-function ModuleResult({id, maximum, available}: {id: string; maximum: number; available: boolean}) {
+function ModuleResult({id, maximum}: {id: string; maximum: number}) {
   const score = useRecord(id + ':score');
   const completion = useRecord(id + ':complete');
   const [draft, setDraft] = useState<string>();
   const [saved, setSaved] = useState(false);
-  if (!available) return <p>Für dieses Modul fehlen noch geprüfte Lerninhalte.</p>;
   const value = draft ?? score.value;
   return <>
     <p>Vergleiche deine Antworten mit den Musterlösungen.</p>
@@ -144,7 +145,7 @@ function Workspace({day, index}: {day: number; index: number}) {
   const [tab, setTab] = useState(0);
   const module = modules[index];
   const id = day + ':' + index;
-  const available = day === 1 && index !== 3;
+  const entry = getDay(String(day));
   const tabs = index === 1 ? ['Lektion','Übungen','Flashcards','Ergebnis'] :
     index === 6 ? ['Zusammenfassung','Mini-Test','Ergebnis'] : ['Lektion','Übungen','Ergebnis'];
   return <div className="workspace" style={{'--accent': module.color} as React.CSSProperties}>
@@ -158,12 +159,12 @@ function Workspace({day, index}: {day: number; index: number}) {
     <div className="tabs" aria-label="Modulbereiche">{tabs.map((label, index) =>
       <button key={label} aria-pressed={index === tab} className={index === tab ? 'active' : ''} onClick={() => setTab(index)}>{label}</button>)}</div>
     {tab === tabs.length - 1 ? <section className="card">
-      <h2>Modulbewertung</h2><ModuleResult id={id} maximum={module.points} available={available}/>
+      <h2>Modulbewertung</h2><ModuleResult id={id} maximum={module.points}/>
     </section> : <div className="lesson-content">
-      {day === 1 ? <Training mod={index} tab={tab}/> : <section className="card">
-        <p>Vollständige Inhalte folgen.</p>
-        {index === 0 && tab === 0 && getDay(String(day))?.grammar.map(goal => <h3 key={goal}>{goal}</h3>)}
-      </section>}
+      {day === 1 ? <Training mod={index} tab={tab}/> : entry &&
+        <Suspense fallback={<p role="status">Lerninhalte werden geladen …</p>}>
+          <DailyTraining day={day} theme={entry.theme} topics={entry.grammar} mod={index} tab={tab}/>
+        </Suspense>}
     </div>}
     {tab < tabs.length - 1 && <button className="active lesson-next" onClick={() => { setTab(tab + 1); window.scrollTo(0, 0); }}>{nextLabels[tabs[tab + 1]]} →</button>}
   </div>;

@@ -1,11 +1,16 @@
 import { useState } from 'react';
 import { useRecord } from '../hooks';
-import { words } from '../data/tag01';
+import { words as dayOneWords } from '../data/tag01';
 import { Arabic } from './Exercise';
 
-export default function Flashcards() {
-  const record = useRecord('1:flashcards', '[]');
-  const awarded = useRecord('1:flashcards:mastered', '[]');
+type Card = {front: string; back: string; arabic: string; form?: string; example?: string};
+const dayOneCards = dayOneWords.map(([front, form, synonym, back, arabic, sentence]) => ({
+  front, back, arabic, form, example: synonym + ' · ' + sentence,
+}));
+
+export default function Flashcards({day = 1, words = dayOneCards}: {day?: number; words?: Card[]}) {
+  const record = useRecord(day + ':flashcards', '[]');
+  const awarded = useRecord(day + ':flashcards:mastered', '[]');
   const [reviewQueue, setReviewQueue] = useState<number[]>();
   const [flip, setFlip] = useState(false);
   const [streak, setStreak] = useState(0);
@@ -55,11 +60,11 @@ export default function Flashcards() {
     </> : <>
       <p>{reviewQueue ? 'Schwierige Wörter übrig: ' + reviewQueue.length : 'Karte ' + (index + 1) + ' / ' + words.length}</p>
       <button className="flashcard" onClick={() => setFlip(!flip)}>
-        <strong>{flip ? words[index][3] : words[index][0]}</strong>
-        <span>{flip ? words[index][2] + ' · ' + words[index][5] : words[index][1]}</span>
+        <strong>{flip ? words[index].back : words[index].front}</strong>
+        {(flip ? words[index].example : words[index].form) && <span>{flip ? words[index].example : words[index].form}</span>}
         <span>Karte umdrehen</span>
       </button>
-      <Arabic key={index} text={words[index][4]}/>
+      <Arabic key={index} text={words[index].arabic}/>
       <div className="controls"><button onClick={() => mark(-1)}>Nicht gewusst</button><button onClick={() => mark(1)}>Gewusst</button></div>
     </>}
   </>;

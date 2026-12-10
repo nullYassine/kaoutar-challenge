@@ -14,6 +14,8 @@ test('all days and modules are directly accessible', async ({ page }) => {
     for (const module of modules) {
       await page.goto('/' + module.href);
       await expect(page.getByRole('heading', {name: module.title, exact: true})).toBeVisible();
+      await expect(page.locator('.lesson-content').getByRole('heading').first()).toBeVisible();
+      await expect(page.getByText('Vollständige Inhalte folgen.')).toHaveCount(0);
     }
   }
   await page.goto('/#/tag/31/modul/999');
@@ -94,4 +96,27 @@ test('a JSON backup can restore saved quiz answers', async ({ page }) => {
   await page.goto('/#/tag/1/modul/0');
   await page.getByRole('button', {name: 'Übungen', exact: true}).click();
   await expect(page.getByRole('textbox').first()).toHaveValue('Morgens lerne ich Deutsch.');
+});
+
+test('day two has its own grammar practice and flashcards', async ({ page }) => {
+  await page.goto('/#/tag/2/modul/0');
+  await expect(page.getByRole('heading', {name: /Regel 01.*Personalpronomen/})).toBeVisible();
+  await page.getByRole('button', {name: 'Übungen', exact: true}).click();
+  await page.getByRole('textbox').first().fill('Sie');
+  await page.getByRole('button', {name: 'Antwort prüfen'}).first().click();
+  await expect(page.getByText('✓ Richtig', {exact: false})).toBeVisible();
+  await page.goto('/#/tag/2/modul/1');
+  await page.getByRole('button', {name: 'Flashcards', exact: true}).click();
+  await expect(page.getByRole('button', {name: /die Eltern/})).toBeVisible();
+  await page.getByRole('button', {name: 'Gewusst', exact: true}).click();
+  await expect(page.getByRole('button', {name: /die Geschwister/})).toBeVisible();
+});
+
+test('the final days have distinct speaking and writing assessments', async ({ page }) => {
+  await page.goto('/#/tag/29/modul/5');
+  await expect(page.getByText(/^A2-Sprechaufgabe/)).toBeVisible();
+  await page.goto('/#/tag/30/modul/4');
+  await page.getByRole('button', {name: 'Übungen', exact: true}).click();
+  await expect(page.getByRole('textbox', {name: /^B1-Check/})).toBeVisible();
+  await expect(page.getByText(/Ziel: 90–120/)).toBeVisible();
 });

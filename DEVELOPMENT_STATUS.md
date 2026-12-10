@@ -1,23 +1,13 @@
 # Development status
 
-## Checkpoint · 2026-12-10
+## 30-day course release
 
-Architecture V16.0 remains the course specification. The application runs with React, TypeScript, Vite, HashRouter and the existing Dexie database. Existing answer and module score keys are preserved.
+- All 30 days and 210 module routes have lesson content. Days 02–30 have two grammar topics, 15 German–Arabic vocabulary items, five expressions, two bilingual reading texts, a listening exercise, a writing task, a speaking activity and a daily review.
+- The published prototype layout is used across days. Each module offers saved practice and a result page. Completion and scores are kept locally. Open answers have sample responses or correction prompts.
+- Days 07, 14 and 21 are review days. Day 29 is an original A2 simulation. Day 30 is an original B1 readiness check and a learning reflection. These assessments use the app's self-assessment flow.
+- The original Tag 01 listening lesson includes its playlist video and a separate transcript-based practice clip. Days 02–30 use authored listening passages with browser speech synthesis and a transcript. Episode-specific playlist materials remain pending.
+- Days 02–30 are more concise than Tag 01, with shorter reading passages and vocabulary entries that focus on the German term and Arabic meaning. The full V16.0 depth, external listening verification and automatic weighted or adaptive scoring remain pending.
 
-### Implemented
+## Verification
 
-- Home progress, day overviews, all 30 day routes and all 210 module routes.
-- Accessible lesson navigation with a persistent timer, separately recorded completion and bounded self-assessment scores.
-- Tag 01 grammar notes and objective practice, vocabulary and Redemittel, bilingual reading and comprehension, guided writing, a speaking prompt, and a review page with printable summary and error notes.
-- Saved exercise drafts and objective answer attempt histories, resumable flashcards with one-time mastery XP, and validated JSON backup and transactional restore.
-- Reproducible dependency install and Pages workflow. The target Pages URL returned HTTP 404 during this checkpoint.
-
-### Content status
-
-- **0 of 30 days meet the full definition of done.** Six Tag 01 modules have usable content and still require full V16 review. Tag 01 listening includes a real playlist episode with YouTube metadata allowing embed, but in-page playback, detailed listening tasks, timestamps and answer keys still require verification.
-- Tags 02–30 contain curriculum headings and available routes. Their lesson content and the final assessments are pending.
-- Pending shared features include automatic module scoring from weighted tasks, adaptive revision, consolidated error review, full typed JSON content validation, and complete educational and accessibility review.
-
-### Verification
-
-Production build and TypeScript validation passed. Vitest passed four unit tests. Seven Playwright tests passed in Chromium and cover the 30 day routes, the 210 module routes, invalid routes, Arabic reveal, objective feedback and reload, flashcard XP, module completion, responsive home layouts, timer and writing persistence, and JSON backup and restore.
+The production workflow runs TypeScript, Vitest and Chromium tests before deploying to GitHub Pages. The browser suite covers content on all day and module routes, saved answers, flashcards, review routes and the final assessments.

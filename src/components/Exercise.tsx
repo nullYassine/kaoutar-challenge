@@ -26,7 +26,7 @@ interface ExerciseProps {
   answers?: string[];
   options?: string[];
   explanation?: string;
-  writing?: boolean;
+  writing?: boolean | string;
 }
 
 export default function Exercise({id, question, model, answers, options, explanation, writing}: ExerciseProps) {
@@ -51,7 +51,7 @@ export default function Exercise({id, question, model, answers, options, explana
     {checked && <p role="status" className={isRight ? 'feedback-correct' : 'feedback-incorrect'}>
       {isRight ? '✓ Richtig' : 'Noch einmal prüfen'}{explanation && ' · ' + explanation}
     </p>}
-    {writing && <><p>{draft.value.trim() ? draft.value.trim().split(/\s+/).length : 0} Wörter · Ziel: 80–100</p>
+    {writing && <><p>{draft.value.trim() ? draft.value.trim().split(/\s+/).length : 0} Wörter{typeof writing === 'string' ? ' · Ziel: ' + writing : ' · Ziel: 80–100'}</p>
       {draft.value.trim() && <CopyButton text={draft.value} label="Antwort kopieren"/>}
     </>}
     {!answers && draft.value.trim() && <CopyButton text={prompt} label="Korrekturprompt kopieren"/>}
