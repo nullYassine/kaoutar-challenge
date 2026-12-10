@@ -1,11 +1,176 @@
+import { useEffect, useState } from 'react';
+import { liveQuery } from 'dexie';
+import { Link, Routes, Route, useParams } from 'react-router-dom';
+import { BookOpen, BookText, ClipboardCheck, Headphones, Languages, Mic, PenLine } from 'lucide-react';
 import Training from './components/Training';
-import {useState,useEffect} from 'react';
-import {Link,Routes,Route,useParams} from 'react-router-dom';
+import Settings from './components/Settings';
+import Timer from './components/Timer';
 import curriculum from './data/curriculum.json';
-import {save,load} from './database/db';
-const modules=['Grammatik','Wortschatz & Redemittel','Lesen','Hören','Schreiben','Sprechen','Tageszusammenfassung'];const minutes=[25,15,25,35,20,50,10],points=[15,10,15,15,15,25,5],colors=['#345ba4','#7545b5','#14785d','#087e9a','#a35e13','#b04470','#5146a0'];
-function Home(){return <><h1>30 Tage Challenge</h1><p>A1++ → A2 · B1 Vorbereitung</p><section className="card">3 Stunden täglich · 90 Stunden insgesamt</section>{[0,7,14,21,28].map((start,i)=><section key={start}><h2>{i===4?'Final Challenge':'Woche '+(i+1)}</h2><div className="grid">{curriculum.slice(start,start+7).map(d=><Link className="tile" key={d.day} to={'/tag/'+d.day}><strong>{String(d.day).padStart(2,'0')}</strong>{d.theme}</Link>)}</div></section>)}</>}
-function Day(){const {day}=useParams();const d=curriculum[Number(day)-1];if(!d)return <p>Tag nicht gefunden.</p>;return <><Link to="/">← Alle Tage</Link><h1>Tag {d.day} · {d.theme}</h1><div className="card">180 Minuten · 7 Module · 100 Punkte<h2>Lernziele</h2>{d.grammar.map(g=><p key={g}>{g}</p>)}</div>{modules.map((m,i)=><Link key={m} className="module" style={{borderColor:colors[i]}} to={'/tag/'+d.day+'/modul/'+i}><strong style={{color:colors[i]}}>{m}</strong><br/><small>{minutes[i]} Min. · {points[i]} Punkte</small></Link>)}<Link to={'/tag/'+day+'/ergebnis'}>Tagesergebnis →</Link></>}
-function Result(){const {day}=useParams();const [scores,setScores]=useState<number[]>([]);useEffect(()=>{Promise.all(modules.map((_,i)=>load(day+':'+i+':score'))).then(a=>setScores(a.map(x=>Number(x||0))))},[day]);return <><Link to={'/tag/'+day}>← Tag {day}</Link><h1>Tagesergebnis</h1><div className="card"><h2>{scores.reduce((a,b)=>a+b,0)} / 100</h2>{modules.map((m,i)=><p key={m}>{m}: {scores[i]||0} / {points[i]}</p>)}</div></>}
-function Module(){const {day,mod}=useParams();const i=Number(mod),d=curriculum[Number(day)-1];const [tab,setTab]=useState(0),[answer,setAnswer]=useState(''),[score,setScore]=useState(''),[seconds,setSeconds]=useState(minutes[i]*60),[running,setRunning]=useState(false);const key=day+':'+mod;useEffect(()=>{setTab(0);setAnswer('');setScore('');setSeconds(minutes[i]*60);setRunning(false);load(key+':draft').then(x=>setAnswer(x||''));load(key+':score').then(x=>setScore(x||''));},[key,i]);useEffect(()=>{if(!running)return;const id=setInterval(()=>setSeconds(s=>Math.max(0,s-1)),1000);return ()=>clearInterval(id)},[running]);if(!d||!modules[i])return <p>Modul nicht gefunden.</p>;const tabs=i===1?['Lektion','Übungen','Flashcards','Ergebnis']:i===6?['Zusammenfassung','Mini-Test','Ergebnis']:['Lektion','Übungen','Ergebnis'];return <><Link to={'/tag/'+day}>← Tag {day}</Link><h1 style={{color:colors[i]}}>{modules[i]}</h1><p>{minutes[i]} Minuten · {points[i]} Punkte</p><button onClick={()=>setRunning(!running)}>{running?'Pause':'Start'} · {Math.floor(seconds/60)}:{String(seconds%60).padStart(2,'0')}</button><div className="tabs">{tabs.map((t,n)=><button key={t} className={n===tab?'active':''} onClick={()=>setTab(n)}>{t}</button>)}</div><section className="card"><h2>{tabs[tab]}</h2>{tab===tabs.length-1?<><label>Punkte / {points[i]} <input type="number" min="0" max={points[i]} value={score} onChange={e=>setScore(e.target.value)}/></label><button onClick={()=>{if(score!==''&&Number(score)>=0&&Number(score)<=points[i])void save(key+':score',score)}}>Speichern</button></>:Number(day)===1?<Training mod={i} tab={tab}/>:<><p>Inhalte in Vorbereitung.</p>{i===0&&tab===0&&d.grammar.map(g=><h2 key={g}>{g}</h2>)}{i===3&&tab===0&&<iframe title="Podcast-Playlist" src="https://www.youtube-nocookie.com/embed/videoseries?list=PLZkMSIuxsFpv_2d3n7Sy17iW9AKHzeifn" allowFullScreen/>}{tab===1&&<textarea aria-label="Notizen" value={answer} onChange={e=>{setAnswer(e.target.value);void save(key+':draft',e.target.value)}}/>}</>}</section>{tab<tabs.length-1&&<button className="active" onClick={()=>{setTab(tab+1);window.scrollTo(0,0)}}>Weiter zu {tabs[tab+1]} →</button>}</>}
-export default function App(){return <main><header><Link to="/"><strong style={{fontSize:26}}>kaoutar<span style={{color:'#16856b'}}>.</span></strong><br/><small>LEARNING STUDIO</small></Link><Link to="/">Home</Link></header><Routes><Route path="/" element={<Home/>}/><Route path="/tag/:day" element={<Day/>}/><Route path="/tag/:day/modul/:mod" element={<Module/>}/><Route path="/tag/:day/ergebnis" element={<Result/>}/></Routes></main>}
+import { db } from './database/db';
+import { useRecord } from './hooks';
+import { boundedScore, grade } from './scoring';
+
+const modules = [
+  {name:'Grammatik', minutes:25, points:15, color:'#345ba4', icon:Languages},
+  {name:'Wortschatz & Redemittel', minutes:15, points:10, color:'#7545b5', icon:BookOpen},
+  {name:'Lesen', minutes:25, points:15, color:'#14785d', icon:BookText},
+  {name:'Hören', minutes:35, points:15, color:'#087e9a', icon:Headphones},
+  {name:'Schreiben', minutes:20, points:15, color:'#a35e13', icon:PenLine},
+  {name:'Sprechen', minutes:50, points:25, color:'#b04470', icon:Mic},
+  {name:'Tageszusammenfassung', minutes:10, points:5, color:'#5146a0', icon:ClipboardCheck},
+];
+
+function useProgress() {
+  const [records, setRecords] = useState(new Map<string, string>());
+  useEffect(() => {
+    const subscription = liveQuery(() => db.records.toArray()).subscribe({
+      next: rows => setRecords(new Map(rows.map(({key, value}) => [key, value]))),
+      error: () => setRecords(new Map()),
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+  return records;
+}
+
+function getDay(raw?: string) {
+  return raw && /^\d{1,2}$/.test(raw) ? curriculum.find(day => day.day === Number(raw)) : undefined;
+}
+
+function Home() {
+  const records = useProgress();
+  const completeCount = (day: number) => modules.filter((_, i) => records.get(day + ':' + i + ':complete') === 'yes').length;
+  const completed = curriculum.filter(day => completeCount(day.day) === modules.length).length;
+  const current = curriculum.find(day => completeCount(day.day) < modules.length)?.day;
+  return <>
+    <p className="eyebrow">DEIN WEG ZUM ERFOLG</p>
+    <h1>30 Tage Challenge</h1>
+    <p>A1++ → A2 | B1 Vorbereitung</p>
+    <section className="card progress-card">
+      <div><h2>Dein Fortschritt</h2><p>{completed} von 30 Tagen abgeschlossen</p><p>3 Stunden täglich · 90 geplante Lernstunden</p></div>
+      <div className="ring" style={{background: 'conic-gradient(#16856b ' + completed / 30 * 360 + 'deg, #e5ecf3 0)'}}><strong>{Math.round(completed / 30 * 100)} %</strong></div>
+    </section>
+    {[0,7,14,21,28].map((start, week) => <section key={start} className="week">
+      <h2>{week === 4 ? 'Final Challenge' : 'Woche ' + String(week + 1).padStart(2, '0')}</h2>
+      <div className="grid">{curriculum.slice(start, start + 7).map(day => <Link
+        className={'tile ' + (day.day === current ? 'current' : day.day % 7 === 0 || day.day >= 29 ? 'revision' : '')}
+        key={day.day} to={'/tag/' + day.day}>
+        <strong>Tag {String(day.day).padStart(2, '0')}</strong>{day.theme}
+        <small>{completeCount(day.day) === modules.length ? '✓ Abgeschlossen' : completeCount(day.day) + ' / 7 Module'}</small>
+      </Link>)}</div>
+    </section>)}
+  </>;
+}
+
+function Day() {
+  const {day} = useParams();
+  const entry = getDay(day);
+  const records = useProgress();
+  if (!entry) return <Missing/>;
+  const completed = modules.filter((_, i) => records.get(entry.day + ':' + i + ':complete') === 'yes').length;
+  return <>
+    <Link to="/">← Alle Tage</Link>
+    <p className="eyebrow">Tag {String(entry.day).padStart(2, '0')}</p>
+    <h1>{entry.theme}</h1>
+    <div className="card">
+      <p>180 Minuten · 7 Module · 100 Punkte</p>
+      <label>{completed} / 7 Module abgeschlossen <progress value={completed} max={7}/></label>
+      <h2>Lernziele</h2>{entry.grammar.map(goal => <p key={goal}>{goal}</p>)}
+    </div>
+    {modules.map(({name, color, icon: Icon, minutes, points}, i) => <Link key={name} className="module"
+      style={{borderColor: color}} to={'/tag/' + entry.day + '/modul/' + i}>
+      <Icon aria-hidden="true"/><span><strong style={{color}}>{name}</strong><br/><small>{minutes} Min. · {points} Punkte</small></span>
+      {records.get(entry.day + ':' + i + ':complete') === 'yes' && <small className="complete">✓ Abgeschlossen</small>}
+    </Link>)}
+    <Link to={'/tag/' + entry.day + '/ergebnis'}>Tagesergebnis →</Link>
+  </>;
+}
+
+function Result() {
+  const entry = getDay(useParams().day);
+  const records = useProgress();
+  if (!entry) return <Missing/>;
+  const scores = modules.map((module, i) => boundedScore(records.get(entry.day + ':' + i + ':score'), module.points));
+  const total = scores.reduce((a, b) => a + b, 0);
+  return <>
+    <Link to={'/tag/' + entry.day}>← Tag {entry.day}</Link>
+    <h1>Tagesergebnis</h1>
+    <div className="card"><h2>{total} / 100 · {grade(total)}</h2>
+      {modules.map((module, i) => <p key={module.name}>{module.name} · {scores[i]} / {module.points} {records.get(entry.day + ':' + i + ':complete') === 'yes' && '· ✓ Abgeschlossen'}</p>)}
+    </div>
+  </>;
+}
+
+function ModuleResult({id, maximum, available}: {id: string; maximum: number; available: boolean}) {
+  const score = useRecord(id + ':score');
+  const completion = useRecord(id + ':complete');
+  const [draft, setDraft] = useState<string>();
+  const [saved, setSaved] = useState(false);
+  if (!available) return <p>Für dieses Modul fehlen noch geprüfte Lerninhalte.</p>;
+  const value = draft ?? score.value;
+  return <>
+    <form className="controls" onSubmit={event => {
+      event.preventDefault();
+      if (value === '' || boundedScore(value, maximum) !== Number(value)) return;
+      score.update(value);
+      setSaved(true);
+    }}>
+      <label>Selbsteinschätzung · maximal {maximum} Punkte <input required type="number" min="0" max={maximum}
+        value={value} onChange={event => { setDraft(event.target.value); setSaved(false); }}/></label>
+      <button disabled={!score.ready}>Punkte speichern</button>
+    </form>
+    <p role="status">{saved && 'Punkte gespeichert.'}</p>
+    <label><input type="checkbox" disabled={!completion.ready} checked={completion.value === 'yes'}
+      onChange={event => completion.update(event.target.checked ? 'yes' : 'no')}/> Modul abgeschlossen</label>
+    {(score.error || completion.error) && <p role="alert">Der Lernstand konnte nicht gespeichert werden.</p>}
+  </>;
+}
+
+const nextLabels: Record<string, string> = {'Übungen':'Weiter zu Übungen', 'Flashcards':'Weiter zu Flashcards', 'Mini-Test':'Weiter zum Mini-Test', 'Ergebnis':'Weiter zum Ergebnis'};
+
+function Workspace({day, index}: {day: number; index: number}) {
+  const [tab, setTab] = useState(0);
+  const module = modules[index];
+  const id = day + ':' + index;
+  const available = day === 1 && index !== 3;
+  const tabs = index === 1 ? ['Lektion','Übungen','Flashcards','Ergebnis'] :
+    index === 6 ? ['Zusammenfassung','Mini-Test','Ergebnis'] : ['Lektion','Übungen','Ergebnis'];
+  return <>
+    <Link to={'/tag/' + day}>← Tag {day}</Link>
+    <h1 style={{color: module.color}}>{module.name}</h1>
+    <p>{module.minutes} Minuten · {module.points} Punkte</p>
+    <Timer id={id + ':timer'} minutes={module.minutes}/>
+    <div className="tabs" aria-label="Modulbereiche">{tabs.map((label, index) =>
+      <button key={label} aria-pressed={index === tab} className={index === tab ? 'active' : ''} onClick={() => setTab(index)}>{label}</button>)}</div>
+    <section className="card">
+      <h2>{tabs[tab]}</h2>
+      {tab === tabs.length - 1 ? <ModuleResult id={id} maximum={module.points} available={available}/> :
+        day === 1 ? <Training mod={index} tab={tab}/> : <>
+          <p>Inhalte in Vorbereitung.</p>
+          {index === 0 && tab === 0 && getDay(String(day))?.grammar.map(goal => <h3 key={goal}>{goal}</h3>)}
+        </>}
+    </section>
+    {tab < tabs.length - 1 && <button className="active" onClick={() => { setTab(tab + 1); window.scrollTo(0, 0); }}>{nextLabels[tabs[tab + 1]]} →</button>}
+  </>;
+}
+
+function Module() {
+  const {day, mod} = useParams();
+  const entry = getDay(day);
+  if (!entry || !mod || !/^[0-6]$/.test(mod)) return <Missing/>;
+  return <Workspace key={entry.day + ':' + mod} day={entry.day} index={Number(mod)}/>;
+}
+
+function Missing() {
+  return <><h1>Seite nicht gefunden</h1><Link to="/">← Alle Tage</Link></>;
+}
+
+export default function App() {
+  return <main><header><Link to="/" className="brand">
+    <svg aria-hidden="true" width="46" height="46" viewBox="0 0 46 46"><rect width="46" height="46" rx="12" fill="#233e70"/><path d="M14 12v22m13-22L15 24l12 10" fill="none" stroke="#fff" strokeWidth="3.5"/><path d="m30 29 4 4 6-8" fill="none" stroke="#4adea3" strokeWidth="2.5"/></svg>
+    <span><strong>kaoutar.</strong><small>LEARNING STUDIO</small></span>
+  </Link><Link to="/lerndaten">Lerndaten</Link></header>
+    <Routes><Route path="/" element={<Home/>}/><Route path="/tag/:day" element={<Day/>}/>
+      <Route path="/tag/:day/modul/:mod" element={<Module/>}/><Route path="/tag/:day/ergebnis" element={<Result/>}/>
+      <Route path="/lerndaten" element={<Settings/>}/><Route path="*" element={<Missing/>}/></Routes>
+  </main>;
+}

@@ -1,7 +1,210 @@
-import {useState,useEffect} from 'react';
-import {save,load} from '../database/db';
-import {words,rules,texts,grammarQuestions,redemittel,speaking} from '../data/tag01';
-function Arabic({text}:{text:string}){return <details><summary>Auf Arabisch</summary><p dir="rtl">{text}</p></details>}
-function Question({id,q,a}:{id:string;q:string;a?:string}){const [value,setValue]=useState('');useEffect(()=>{load(id).then(v=>setValue(v||''))},[id]);return <section className="card"><label>{q}<textarea value={value} onChange={e=>{setValue(e.target.value);void save(id,e.target.value)}}/></label>{a&&<details><summary>Musterlösung</summary><p>{a}</p></details>}</section>}
-function Flashcards(){const [ratings,setRatings]=useState<number[]>(Array(15).fill(0)),[index,setIndex]=useState(0),[flip,setFlip]=useState(false),[review,setReview]=useState(false);useEffect(()=>{load('1:flashcards').then(v=>{if(v){const a=JSON.parse(v) as number[];setRatings(a);setIndex(a.findIndex(x=>x===0))}})},[]);const known=ratings.filter(x=>x===1).length;function mark(n:number){const a=[...ratings];a[index]=n;setRatings(a);void save('1:flashcards',JSON.stringify(a));setIndex(a.findIndex((x,i)=>i!==index&&(review?x===-1:x===0)));setFlip(false)}return <><h2>Flashcard Quest</h2><p>{known*10} XP · Level {1+Math.floor(known/5)} · {known}/15 gelernt</p>{index<0?<><p>Lernrunde beendet.</p><button onClick={()=>{setReview(true);setIndex(ratings.indexOf(-1));setFlip(false)}}>Schwierige Wörter wiederholen</button><button onClick={()=>{const a=Array(15).fill(0);setRatings(a);void save('1:flashcards',JSON.stringify(a));setIndex(0);setReview(false);setFlip(false)}}>Neu starten</button></>:<><button className="card" style={{width:'100%',minHeight:180}} onClick={()=>setFlip(!flip)}><h2>{flip?words[index][3]:words[index][0]}</h2><p>{flip?words[index][2]+' · '+words[index][5]:words[index][1]}</p>Karte umdrehen</button><Arabic text={words[index][4]}/><button onClick={()=>mark(-1)}>Nicht gewusst</button><button onClick={()=>mark(1)}>Gewusst</button></>}</>}
-export default function Training({mod,tab}:{mod:number;tab:number}){const qs=(items:string[][],prefix:string)=>items.map((a,i)=><Question key={prefix+i} id={'1:'+prefix+i} q={a[0]} a={a[1]}/>);if(mod===0)return tab===0?<>{rules.map(r=><section className="card" key={r.title}><h2>{r.title}</h2><p>{r.de}</p><Arabic text={r.ar}/>{r.examples.map((x,i)=><div key={x}><p>{x}</p><Arabic text={r.translations[i]}/></div>)}</section>)}</>:<>{qs(grammarQuestions,'grammar')}</>;if(mod===1)return tab===2?<Flashcards/>:tab===0?<>{words.map(w=><section className="card" key={w[0]}><h2>{w[0]}</h2><small>{w[1]}</small><p>{w[3]}</p><p>Synonyme: {w[2]}</p><Arabic text={w[4]}/><p>{w[5]}</p></section>)}<h2>Redemittel</h2>{redemittel.map(x=><p key={x}>{x}</p>)}</>:<>{qs([['Das Ende des Arbeitstages heißt …','Feierabend'],['Ich muss mein Frühstück …','vorbereiten'],['Ich komme nie zu spät. Ich bin …','pünktlich'],['Schreibe einen Satz mit verbringen.','Ich verbringe Zeit mit Freunden.']],'vocab')}</>;if(mod===2)return tab===0?<>{texts.map((t,i)=><section key={t.title}><h2>{t.title}</h2><p>{t.text}</p><h2>Übungen zu Text {i+1}</h2>{qs(t.questions,'reading'+i+'-')}</section>)}</>:<>{qs([['Wer hat am Sonntag frei?','Beide.'],['Vergleiche die Arbeitszeiten.','Nora arbeitet bis 21 Uhr, Lisa bis 18 Uhr.'],['Findest du Noras Alltag anstrengend? Warum?'],['Fasse beide Texte zusammen.']],'mixed')}</>;if(mod===3)return <><iframe title="Podcast-Playlist" src="https://www.youtube-nocookie.com/embed/videoseries?list=PLZkMSIuxsFpv_2d3n7Sy17iW9AKHzeifn" allowFullScreen/><p>Einzelfolge und konkrete Fragen noch nicht verifiziert.</p>{tab===1&&qs([['Was ist das Hauptthema?'],['Welche Aktivitäten werden erwähnt?'],['Notiere drei Sätze für Shadowing.'],['Fasse die Folge zusammen.']],'listen')}</>;if(mod===4)return tab===0?<><h2>Persönliche E-Mail</h2><p>Beginne mit Liebe Julia, und erkläre den Grund deiner Nachricht. Ordne die Aktivitäten zeitlich. Beende den Text mit einer Frage und Liebe Grüße.</p><Arabic text="ابدئي بالتحية ثم سبب الرسالة ورتبي الأحداث واختمي بسؤال وتحية."/><h2>Konnektoren</h2><p>Und ergänzt Informationen, aber drückt einen Gegensatz aus. Danach zeigt eine Reihenfolge. Deshalb zeigt eine Folge, trotzdem eine unerwartete Folge. Nach danach, deshalb und trotzdem steht das Verb direkt.</p><p>Ich bin müde. Trotzdem lerne ich Deutsch.</p></>:<>{qs([['Korrigiere: Danach ich gehe zur Arbeit.','Danach gehe ich zur Arbeit.'],['Verbinde: Ich arbeite viel. Ich habe wenig Freizeit.','Ich arbeite viel. Deshalb habe ich wenig Freizeit.'],['Schreibe Julia eine E-Mail mit 80–100 Wörtern über deinen Alltag.']],'writing')}</>;if(mod===5)return <><h2>{tab===0?'Sprechtraining':'Spontane Fragen'}</h2><p>Warm-up 5 Min. · Monolog 10 Min. · Gespräch 15 Min. · Rollenspiel 10 Min. · Aussprache 5 Min. · Feedback 5 Min.</p>{speaking.map(x=><p key={x}>{x}</p>)}<textarea readOnly value="Trainiere mit mir Deutsch zum Thema Alltag. Stelle eine Frage nach der anderen, frage spontan nach und erkläre meine Fehler auf Deutsch und Arabisch. Bewerte Flüssigkeit, Grammatik, Wortschatz, Aussprache, Spontaneität und Interaktion."/></>;return tab===0?<><h2>Tageszusammenfassung</h2>{rules.map(r=><p key={r.title}>{r.de}</p>)}{words.map(w=><p key={w[0]}>{w[0]} — {w[2]}</p>)}{redemittel.map(x=><p key={x}>{x}</p>)}<p>Nora verbindet Arbeit und Deutschkurs. Lisa plant ein Treffen.</p><p>Hören: global, Details, Shadowing. Schreiben: Anrede, Einleitung, Hauptteil, Schluss. Sprechen: Antwort + Grund + Beispiel.</p></>:<>{qs([['Ordne: morgens / ich / Deutsch / lerne','Morgens lerne ich Deutsch.'],['Übersetze: بانتظام','regelmäßig'],['Ich versuche, Deutsch ___.','zu lernen'],['Warum lernt Nora Deutsch?','Sie möchte in Deutschland arbeiten.'],['Schreibe zwei Sätze mit trennbaren Verben.']],'mini')}</>}
+import Exercise, { Arabic, CopyButton } from './Exercise';
+import Flashcards from './Flashcards';
+import { useRecord } from '../hooks';
+import { words, rules, texts, grammarQuestions, speaking } from '../data/tag01';
+import { dailyModel, dailyModelArabic, expressions, pronunciation, readingArabic, rolePlay, vocabularyExamples, writingAssignment } from '../data/tag01Supplement';
+
+function questions(items: readonly string[][], group: string) {
+  return items.map(([question, model], i) => <Exercise key={group + i} id={'1:' + group + i} question={question} model={model}/>);
+}
+
+const grammarExercises = [
+  ['Morgens lerne ich Deutsch.'],
+  ['Am Sonntag treffe ich Freunde.'],
+  ['Danach gehe ich zur Arbeit.'],
+  ['stehe auf', 'stehe … auf'],
+  ['bereitet vor', 'bereitet … vor'],
+  ['besucht'],
+  ['Ich muss heute einkaufen.'],
+  ['Um acht Uhr fängt der Kurs an.'],
+];
+
+function GrammarLesson() {
+  return <>
+    {rules.map((rule, i) => <section className="card" key={rule.title}>
+      <h3>Kapitel 0{i + 1} — {rule.title}</h3><p>{rule.de}</p><Arabic text={rule.ar}/>
+      {rule.examples.map((example, j) => <div key={example}><p>{example}</p><Arabic text={rule.translations[j]}/></div>)}
+      {i === 0 ? <>
+        <h3>Regel 1.1 · Verbposition</h3><p>Das Verb steht in Position zwei. Eine Wortgruppe kann gemeinsam auf Position eins stehen. „Nach dem Unterricht“ zählt als eine Position.</p>
+        <h3>Regel 1.2 · Inversion</h3><p>Zeitangabe + finites Verb + Subjekt. Beispiel: Nach dem Unterricht gehe ich zur Arbeit.</p>
+        <h3>Regel 1.3 · Satzklammer</h3><p>Das finite Verb eröffnet die Klammer. Das Präfix oder der Infinitiv steht am Ende: „Ich stehe früh auf.“ „Ich muss früh aufstehen.“</p>
+        <Arabic text="في الجملة الخبرية يحتل الفعل المصرف الموقع الثاني. يمكن أن تشغل مجموعة كلمات موقعًا واحدًا. إذا بدأت الجملة بظرف زمان، يأتي الفعل ثم الفاعل. ويأتي الجزء الثاني من الفعل في نهاية الجملة، مثل البادئة المنفصلة أو المصدر بعد فعل ناقص."/>
+        <p><strong>Häufiger Fehler</strong> „Jeden Morgen ich gehe zum Deutschkurs.“ Richtig: „Jeden Morgen gehe ich zum Deutschkurs.“</p>
+      </> : <>
+        <h3>Regel 2.1 · Trennbare Präfixe</h3><p>Auf-, an-, ein-, mit- und zurück- sind oft betont und trennbar. „Ich rufe dich an.“ In Ja/Nein-Fragen steht das finite Verb zuerst: „Rufst du mich an?“</p>
+        <h3>Regel 2.2 · Konjugation</h3><p>Aufstehen: ich stehe auf, du stehst auf, er steht auf, wir stehen auf, ihr steht auf, sie stehen auf. Anfangen wechselt bei du und er den Vokal: du fängst an, er fängt an.</p>
+        <h3>Regel 2.3 · Modalverben und Besonderheiten</h3><p>Mit einem Modalverb bleibt der Infinitiv zusammen: „Ich kann mitkommen.“ Manche Präfixe können je nach Betonung und Bedeutung trennbar oder untrennbar sein, etwa um- in „Ich fahre das Schild um“ und „Ich umfahre die Baustelle“.</p>
+        <Arabic text="تنفصل البادئة المشددة في الجملة الرئيسية وتأتي في آخرها. في سؤال نعم أو لا يبدأ السؤال بالفعل المصرف. مع الفعل الناقص تبقى البادئة متصلة بالمصدر. بعض البادئات، مثل um، تتغير قابلية فصلها بحسب النبر والمعنى."/>
+        <p><strong>Merke dir</strong> „Ich besuche einen Kurs.“ Be- bleibt am Verb. „Ich muss früh aufstehen.“ Auf- bleibt beim Infinitiv.</p>
+      </>}
+    </section>)}
+  </>;
+}
+
+function VocabularyLesson() {
+  return <>
+    {words.map(([word, form, synonyms, definition, translation, example], i) => <section className="card" key={word}>
+      <h3>{word}</h3><small>{i < 5 ? 'Nomen · ' : i < 10 ? 'Verb · Perfekt: ' : ''}{form}</small>
+      <p>{definition}</p><p>Ähnlich: {synonyms}</p><p>{example}</p>
+      <p><strong>Typische Verbindung</strong> {vocabularyExamples[i][1]}</p>
+      <Arabic text={translation + ' — ' + vocabularyExamples[i][0]}/>
+    </section>)}
+    <h3>Redemittel</h3>
+    {expressions.map(([label, use, sample, translation]) => <section className="card" key={label}>
+      <strong>{label}</strong><p>{use}</p><p>{sample}</p><Arabic text={translation}/>
+    </section>)}
+  </>;
+}
+
+function Reading({lesson}: {lesson: boolean}) {
+  if (lesson) return <>{texts.map((text, i) => <section key={text.title}>
+    <h3>{text.title}</h3><p className="reading-text">{text.text}</p>
+    <Arabic text={readingArabic[i]}/><h3>Fragen zu Text {i + 1}</h3>{questions(text.questions, 'reading' + i + '-')}
+  </section>)}</>;
+  return <>
+    <Exercise id="1:reading-global" question="Was ist das Hauptthema von Noras Text?" options={['Ein Arbeitstag mit Deutschkurs', 'Eine Reise nach Deutschland', 'Ein Einkauf am Sonntag']} answers={['Ein Arbeitstag mit Deutschkurs']} explanation="Der Text begleitet Nora vom Frühstück bis zum Feierabend."/>
+    <Exercise id="1:reading-true" question="Lisa arbeitet am Samstag." options={['Richtig', 'Falsch']} answers={['Richtig']} explanation="Sie arbeitet von Montag bis Samstag bis 18 Uhr."/>
+    <Exercise id="1:reading-mc" question="Welche Alternative bietet Lisa an?" options={['Ein Treffen am Nachmittag', 'Ein Treffen am Samstag', 'Ein Telefonat am Abend']} answers={['Ein Treffen am Nachmittag']}/>
+    {questions([
+      ['Findest du Noras Alltag anstrengend? Warum?', 'Ja, weil sie vormittags lernt und bis neun Uhr abends arbeitet.'],
+      ['Welche Gemeinsamkeiten gibt es zwischen deinem Alltag und Noras Alltag?', 'Wie Nora lerne ich nach der Arbeit manchmal noch Deutsch.'],
+      ['Fasse Noras Tagesablauf in drei bis vier Sätzen zusammen.', 'Nora steht früh auf und besucht einen Deutschkurs. Danach arbeitet sie in einem Bekleidungsgeschäft. Abends lernt sie manchmal noch Deutsch. Sonntags ruht sie sich aus oder trifft Freunde.'],
+    ], 'mixed')}
+  </>;
+}
+
+function Writing({lesson}: {lesson: boolean}) {
+  if (!lesson) return <>
+    <Exercise id="1:writing0" question="Korrigiere: Danach ich gehe zur Arbeit." answers={['Danach gehe ich zur Arbeit.']} explanation="Danach besetzt Position eins. Das konjugierte Verb folgt."/>
+    <Exercise id="1:writing1" question="Verbinde: Ich arbeite viel. Ich habe wenig Freizeit." model="Ich arbeite viel. Deshalb habe ich wenig Freizeit."/>
+    <Exercise id="1:writing2" question={writingAssignment} writing model={'Liebe Julia,\n\ndu möchtest wissen, wie ich meinen Alltag organisiere. Normalerweise stehe ich um sechs Uhr auf. Zuerst dusche ich und bereite mein Frühstück vor. Danach fahre ich zum Deutschkurs. Nach dem Unterricht gehe ich direkt zur Arbeit. Ich arbeite oft bis neun Uhr, deshalb bin ich abends manchmal müde. Zu Hause ruhe ich mich aus. Trotzdem versuche ich, noch ein bisschen Deutsch zu lernen. Am Sonntag habe ich frei und treffe meine Freunde. Wie sieht dein Tagesablauf aus?\n\nLiebe Grüße\nKaoutar'}/>
+  </>;
+  return <>
+    <h3>Persönliche E-Mail</h3>
+    <ol className="steps">
+      <li><strong>Anrede.</strong> „Liebe Julia,“ passt zu einer Freundin. Nach dem Komma beginnt die nächste Zeile klein, außer das erste Wort ist ein Nomen oder ein Eigenname.</li>
+      <li><strong>Einleitung.</strong> Sage, warum du schreibst. „Du möchtest wissen, wie ich meinen Alltag organisiere.“</li>
+      <li><strong>Hauptteil.</strong> Erzähle in zeitlicher Reihenfolge. Beginne auch mit Zeitangaben wie „Nach dem Unterricht“, damit sich „ich“ am Satzanfang nicht ständig wiederholt.</li>
+      <li><strong>Schluss.</strong> Stelle der anderen Person eine Frage. Setze nach „Liebe Grüße“ kein Komma.</li>
+    </ol>
+    <Arabic text="في رسالة شخصية لصديقة نبدأ بتحية مناسبة، ثم نوضح سبب الكتابة. نرتب الأحداث في الجزء الرئيسي ترتيبًا زمنيًا، وننوّع بدايات الجمل. نختم بسؤال ثم بتحية ختامية من دون فاصلة بعد عبارة التحية."/>
+    <h3>Konnektoren</h3>
+    <p>„Und“ ergänzt, „aber“ drückt einen Gegensatz aus. Beide können Hauptsätze verbinden. „Danach“ zeigt Reihenfolge, „deshalb“ eine Folge und „trotzdem“ eine unerwartete Folge. Beginnt ein Satz damit, folgt das finite Verb direkt.</p>
+    <p>„Ich arbeite lange, aber ich lerne abends.“ · „Ich bin müde. Trotzdem lerne ich Deutsch.“</p>
+    <Arabic text="تضيف und معلومة، بينما تعبّر aber عن تضاد. تدل danach على ترتيب الأحداث وdeshalb على النتيجة وtrotzdem على نتيجة غير متوقعة. إذا جاءت إحدى الكلمات الثلاث في بداية الجملة، يليها الفعل المصرف مباشرة."/>
+  </>;
+}
+
+function Speaking({lesson}: {lesson: boolean}) {
+  const phases = ['Warm-up · 5 Min.', 'Freies Sprechen · 10 Min.', 'Spontanes Gespräch · 15 Min.', 'Rollenspiel · 10 Min.', 'Aussprache · 5 Min.', 'Feedback · 5 Min.'];
+  const prompt = ['Trainiere mit mir Deutsch auf A2–B1-Niveau zum Thema Alltag und Gewohnheiten.',
+    'Beginne mit einer leichten Frage. Stelle immer nur eine Frage und warte auf meine Antwort. Frage natürlich nach und passe das Niveau an.',
+    phases.join('\n'), 'Bitte mich, meinen Alltag frei zu beschreiben. Nutze anschließend diese Fragen:', speaking.join('\n'),
+    'Rollenspiel: ' + rolePlay, 'Aussprache: ' + pronunciation.join(' '),
+    'Korrigiere die wichtigsten Fehler auf Deutsch und Arabisch. Gib korrigierte Sätze und drei Lernziele.',
+    'Bewerte Flüssigkeit /5, Grammatik /4, Wortschatz /4, Aussprache /4, Spontaneität /4 und Interaktion /4. Behandle Aussprachefeedback als Näherung.'].join('\n\n');
+  return <>
+    {lesson ? <><ol className="steps">{phases.map(phase => <li key={phase}>{phase}</li>)}</ol>
+      <p>Beschreibe zuerst deinen Morgen frei. Antworte im Gespräch mit einem Grund und einem Beispiel.</p>
+    </> : <ol className="steps">{speaking.map(question => <li key={question}>{question}</li>)}</ol>}
+    <h3>Rollenspiel</h3><p>{rolePlay}</p>
+    <p>Wie wäre es, wenn wir …? · Das klingt gut! · Leider passt mir das nicht. · Können wir uns später treffen? · Dann machen wir das so.</p>
+    <h3>Aussprache</h3>{pronunciation.map(sentence => <p key={sentence}>{sentence}</p>)}
+    <p>Kopiere den Prompt und öffne ihn separat in ChatGPT Voice.</p>
+    <CopyButton text={prompt} label="Sprechprompt kopieren"/>
+  </>;
+}
+
+const goals = ['Verb auf Position zwei setzen', 'Trennbare Verben richtig verwenden', 'Den eigenen Alltag beschreiben', 'Uhrzeiten und Aktivitäten aus einem Text verstehen', 'Eine persönliche E-Mail schreiben', 'Ein Treffen mündlich planen'];
+
+function Goal({goal, i}: {goal: string; i: number}) {
+  const record = useRecord('1:goal:' + i);
+  return <label className="option"><input type="checkbox" disabled={!record.ready} checked={record.value === 'yes'}
+    onChange={event => record.update(event.target.checked ? 'yes' : 'no')}/> {goal}</label>;
+}
+
+function Journal() {
+  const mistake = useRecord('1:journal:mistake');
+  const version = useRecord('1:journal:version');
+  const reason = useRecord('1:journal:reason');
+  const fields = [
+    {record: mistake, label: 'Mein Fehler'},
+    {record: version, label: 'Richtige Version'},
+    {record: reason, label: 'Warum ist das falsch?'},
+  ];
+  return <section><h3>Fehlerjournal</h3>
+    {fields.map(({record, label}) => <div key={label}><label className="no-print">{label}<textarea disabled={!record.ready}
+      value={record.value} onChange={event => record.update(event.target.value)}/></label>
+      <p className="print-only"><strong>{label}</strong> {record.value}</p></div>)}
+  </section>;
+}
+
+function DaySummary({lesson}: {lesson: boolean}) {
+  const scores = Array.from({length: 7}, (_, i) => i);
+  if (lesson) return <>
+    <h3>Tag 01 · Alltag und Gewohnheiten</h3>
+    <h3>Lernziel-Check</h3>{goals.map((goal, i) => <Goal key={goal} goal={goal} i={i}/>)}
+    <GrammarLesson/>
+    <h3>Wörter und Redemittel</h3>{words.map(word => <p key={word[0]}>{word[0]} · {word[2]}</p>)}
+    {expressions.map(expression => <p key={expression[0]}>{expression[0]} {expression[2]}</p>)}
+    <h3>Lesen, Hören, Schreiben und Sprechen</h3>
+    <p>Nora verbindet ihren Deutschkurs mit der Arbeit. Lisa schlägt ein Treffen am Sonntag vor. Beim Hören kannst du zuerst das Thema, dann die Details festhalten. In einer persönlichen E-Mail helfen Zeitangaben beim Ordnen der Ereignisse. Beim Sprechen kannst du eine kurze Antwort mit einem Grund und einem Beispiel erweitern.</p>
+    <h3>Modelltext</h3><p className="reading-text">{dailyModel}</p><Arabic text={dailyModelArabic}/>
+    <Journal/><h3>Ergebnisse</h3>{scores.map((i) => <SummaryScore key={i} index={i}/>)}
+    <button onClick={() => window.print()}>Zusammenfassung drucken / als PDF speichern</button>
+  </>;
+  return <>
+    <Exercise id="1:mini0" question="Ordne: morgens / ich / Deutsch / lerne." answers={['Morgens lerne ich Deutsch.']}/>
+    <Exercise id="1:mini1" question="Übersetze ins Deutsche: بانتظام." answers={['regelmäßig']}/>
+    <Exercise id="1:mini2" question="Ergänze: Ich versuche, jeden Tag Deutsch ___." answers={['zu lernen']}/>
+    {questions([['Warum lernt Nora Deutsch?', 'Sie möchte in Deutschland arbeiten.'], ['Schreibe zwei Sätze mit trennbaren Verben.', 'Ich stehe früh auf. Dann bereite ich mein Frühstück vor.']], 'mini-open')}
+  </>;
+}
+
+function SummaryScore({index}: {index: number}) {
+  const record = useRecord('1:' + index + ':score');
+  const labels = ['Grammatik', 'Wortschatz', 'Lesen', 'Hören', 'Schreiben', 'Sprechen', 'Mini-Test'];
+  const maximum = [15, 10, 15, 15, 15, 25, 5];
+  return <p>{labels[index]} · {record.value || '—'} / {maximum[index]}</p>;
+}
+
+export default function Training({mod, tab}: {mod: number; tab: number}) {
+  const lesson = tab === 0;
+  if (mod === 0) return lesson ? <GrammarLesson/> : <>
+    {grammarQuestions.slice(0, 8).map(([question, model], i) => <Exercise key={i} id={'1:grammar' + i}
+      question={i === 3 || i === 4 ? question + ' Schreibe beide Teile in der richtigen Reihenfolge.' : question}
+      model={model} answers={grammarExercises[i]} explanation="Beachte die Position des konjugierten Verbs und eines trennbaren Präfixes."/>)}
+    <Exercise id="1:grammar8" question="Schreibe fünf Sätze über deinen Morgen. Verwende verschiedene Satzanfänge, drei trennbare und ein untrennbares Verb." model="Morgens stehe ich um sechs Uhr auf. Zuerst bereite ich mein Frühstück vor. Danach räume ich die Küche auf. Um acht Uhr besuche ich einen Deutschkurs. Nach dem Unterricht gehe ich zur Arbeit."/>
+  </>;
+  if (mod === 1) return tab === 2 ? <Flashcards/> : lesson ? <VocabularyLesson/> : <>
+    {[
+      ['Das Ende des Arbeitstages heißt …', 'Feierabend', 'Erholung', 'Freizeit'],
+      ['Was bedeutet „gleichzeitig“?', 'zur selben Zeit', 'am nächsten Tag', 'mit Verspätung'],
+      ['Welche Tätigkeit passt zu „Aufgaben erledigen“?', 'Aufgaben abschließen', 'Aufgaben vergessen', 'Aufgaben verteilen'],
+      ['Was passt zu „pünktlich“?', 'zur vereinbarten Zeit', 'eine Stunde später', 'nur am Wochenende'],
+    ].map(([question, right, a, b], i) => <Exercise key={question} id={'1:vocab-mc' + i} question={question}
+      answers={[right]} options={i % 2 ? [a, b, right] : [right, a, b]}/>)}
+    {[
+      ['Das Ende des Arbeitstages heißt …', 'Feierabend'],
+      ['Ich muss mein Frühstück …', 'vorbereiten'],
+      ['Ich komme nie zu spät. Ich bin …', 'pünktlich'],
+      ['Ich arbeite und lerne zur selben Zeit. Ich mache beides …', 'gleichzeitig'],
+    ].map(([question, answer], i) => <Exercise key={question} id={'1:vocab' + i} question={question} answers={[answer]}/>)}
+    {questions([['Schreibe einen Satz mit verbringen.', 'Ich verbringe Zeit mit Freunden.'],
+      ['Beschreibe eine Gewohnheit mit „normalerweise“.', 'Normalerweise lese ich abends.']], 'vocab-open')}
+  </>;
+  if (mod === 2) return <Reading lesson={lesson}/>;
+  if (mod === 3) return <>
+    <h3>Ein Tag in Deutschland</h3>
+    <p>Slow German · A2–B1. Die Folge stammt aus der ausgewählten Playlist. Die Detailaufgaben und Lösungen werden noch geprüft.</p>
+    <iframe title="Ein Tag in Deutschland – Slow German" src="https://www.youtube-nocookie.com/embed/-VUEmiyK-co"
+      loading="lazy" allow="encrypted-media; picture-in-picture" allowFullScreen/>
+    <a href="https://www.youtube.com/watch?v=-VUEmiyK-co" target="_blank" rel="noreferrer">Folge auf YouTube öffnen</a>
+    {!lesson && questions([['Höre zuerst auf das Thema. Worum geht es in dem Ausschnitt?'], ['Welche Aktivitäten werden erwähnt?'],
+      ['Wähle einen kurzen Ausschnitt aus. Höre ihn erneut und sprich direkt nach. Welche Wörter sind schwierig?'],
+      ['Fasse den gehörten Ausschnitt in drei Sätzen zusammen.']], 'listen')}
+  </>;
+  if (mod === 4) return <Writing lesson={lesson}/>;
+  if (mod === 5) return <Speaking lesson={lesson}/>;
+  return <DaySummary lesson={lesson}/>;
+}
