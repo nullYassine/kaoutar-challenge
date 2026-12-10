@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export default function ListeningPlayer({text}: {text: string}) {
+export default function ListeningPlayer({text, language = 'de-DE', normalRate = .92, slowRate = .72}: {text: string; language?: string; normalRate?: number; slowRate?: number}) {
   const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState(false);
@@ -16,9 +16,9 @@ export default function ListeningPlayer({text}: {text: string}) {
       return;
     }
     const clip = new SpeechSynthesisUtterance(text);
-    clip.lang = 'de-DE';
-    clip.voice = synth.getVoices().find(voice => voice.lang.toLowerCase().startsWith('de')) ?? null;
-    clip.rate = slow ? .72 : .92;
+    clip.lang = language;
+    clip.voice = synth.getVoices().find(voice => voice.lang.toLowerCase().startsWith(language.split('-')[0].toLowerCase())) ?? null;
+    clip.rate = slow ? slowRate : normalRate;
     clip.onend = () => setPlaying(false);
     clip.onerror = event => {
       if (event.error !== 'canceled' && event.error !== 'interrupted') setError(true);

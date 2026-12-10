@@ -120,3 +120,16 @@ test('the final days have distinct speaking and writing assessments', async ({ p
   await expect(page.getByRole('textbox', {name: /^B1-Check/})).toBeVisible();
   await expect(page.getByText(/Ziel: 90–120/)).toBeVisible();
 });
+
+test('the JSON course renders day-specific reading and listening content', async ({ page }) => {
+  await page.goto('/#/tag/2/modul/2');
+  await expect(page.getByRole('heading', {name: 'Ein Familienporträt'})).toBeVisible();
+  await page.getByRole('button', {name: 'Übungen', exact: true}).click();
+  await expect(page.locator('.lesson-content textarea')).toHaveCount(7);
+  await page.goto('/#/tag/2/modul/3');
+  await page.getByText('Transkript anzeigen', {exact: true}).click();
+  await expect(page.getByText(/Diesen Sonntag bin ich bei Oma/)).toBeVisible();
+  await page.goto('/#/tag/2/modul/5');
+  await page.getByRole('button', {name: 'Übungen', exact: true}).click();
+  await expect(page.getByText('Vertiefungsfrage', {exact: true})).toHaveCount(12);
+});

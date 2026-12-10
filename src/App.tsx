@@ -2,10 +2,10 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { liveQuery } from 'dexie';
 import { Link, Routes, Route, useParams } from 'react-router-dom';
 import { ChevronRight, House } from 'lucide-react';
-import Training from './components/Training';
 import Settings from './components/Settings';
 import Timer from './components/Timer';
-import curriculum from './data/curriculum.json';
+import { Arabic } from './components/Exercise';
+import { curriculum, moduleKeys } from './data/course';
 import { db } from './database/db';
 import { useRecord } from './hooks';
 import { boundedScore, grade } from './scoring';
@@ -76,7 +76,7 @@ function Day() {
   return <>
     <Link className="nav-button" to="/">← Alle Tage</Link>
     <p className="eyebrow">Tag {numberLabel(entry.day)} / 30</p>
-    <h1>{entry.theme}</h1>
+    <h1>{entry.theme}</h1><Arabic text={entry.themeAR}/><small>Niveau {entry.level}</small>
     <section className="card day-stats">
       <div><strong>180 Min.</strong><strong>7 Module</strong><strong>100 Punkte</strong></div>
       <progress aria-label="Bewertete Module" value={evaluated} max={7}/>
@@ -85,8 +85,8 @@ function Day() {
     <section className="card goals">
       <h2>Lernziele</h2>
       <ul>{entry.grammar.map(goal => <li key={goal}>{goal}</li>)}
-        {entry.day === 1 && <li>Den Alltag selbstständig beschreiben</li>}
       </ul>
+      <details><summary>Weitere Lernziele</summary><ul>{entry.learningObjectives.map(goal => <li key={goal}>{goal}</li>)}</ul></details>
     </section>
     {modules.map(({name, color, minutes, points}, i) => <Link key={name} className="module"
       style={{'--accent': color} as React.CSSProperties} to={'/tag/' + entry.day + '/modul/' + i}>
@@ -145,7 +145,6 @@ function Workspace({day, index}: {day: number; index: number}) {
   const [tab, setTab] = useState(0);
   const module = modules[index];
   const id = day + ':' + index;
-  const entry = getDay(String(day));
   const tabs = index === 1 ? ['Lektion','Übungen','Flashcards','Ergebnis'] :
     index === 6 ? ['Zusammenfassung','Mini-Test','Ergebnis'] : ['Lektion','Übungen','Ergebnis'];
   return <div className="workspace" style={{'--accent': module.color} as React.CSSProperties}>
@@ -161,10 +160,9 @@ function Workspace({day, index}: {day: number; index: number}) {
     {tab === tabs.length - 1 ? <section className="card">
       <h2>Modulbewertung</h2><ModuleResult id={id} maximum={module.points}/>
     </section> : <div className="lesson-content">
-      {day === 1 ? <Training mod={index} tab={tab}/> : entry &&
-        <Suspense fallback={<p role="status">Lerninhalte werden geladen …</p>}>
-          <DailyTraining day={day} theme={entry.theme} topics={entry.grammar} mod={index} tab={tab}/>
-        </Suspense>}
+      <Suspense fallback={<p role="status">Lerninhalte werden geladen …</p>}>
+        <DailyTraining dayNumber={day} module={moduleKeys[index]} tab={tab}/>
+      </Suspense>
     </div>}
     {tab < tabs.length - 1 && <button className="active lesson-next" onClick={() => { setTab(tab + 1); window.scrollTo(0, 0); }}>{nextLabels[tabs[tab + 1]]} →</button>}
   </div>;

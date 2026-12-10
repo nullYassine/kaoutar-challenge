@@ -27,15 +27,22 @@ interface ExerciseProps {
   options?: string[];
   explanation?: string;
   writing?: boolean | string;
+  instruction?: string;
+  instructionArabic?: string;
+  points?: number;
+  criteria?: string[];
+  correction?: string;
 }
 
-export default function Exercise({id, question, model, answers, options, explanation, writing}: ExerciseProps) {
+export default function Exercise({id, question, model, answers, options, explanation, writing, instruction, instructionArabic, points, criteria, correction}: ExerciseProps) {
   const draft = useRecord(id);
   const attempts = useRecord(id + ':attempts', '[]');
   const [checked, setChecked] = useState('');
   const isRight = !!answers && isCorrect(checked, answers);
-  const prompt = 'Korrigiere meine Antwort auf A2–B1-Niveau. Erkläre Grammatik und Satzbau auf Deutsch und bei Bedarf auf Arabisch. Gib eine verbesserte Version.\n\nAufgabe: ' + question + '\n\nMeine Antwort:\n' + draft.value;
+  const prompt = (correction ?? ('Korrigiere meine Antwort auf A2–B1-Niveau. Erkläre Grammatik und Satzbau auf Deutsch und bei Bedarf auf Arabisch. Gib eine verbesserte Version.\n\nAufgabe: ' + question)) + '\n\nMeine Antwort:\n' + draft.value;
   return <section className="card">
+    {instruction && <p><small>{instruction}{points !== undefined && ' · ' + points + ' P.'}</small></p>}
+    {instructionArabic && <Arabic text={instructionArabic}/>}
     {options ? <fieldset><legend>{question}</legend>{options.map(option => <label className="option" key={option}>
       <input type="radio" name={id} disabled={!draft.ready} checked={draft.value === option}
         onChange={() => { draft.update(option); setChecked(''); }}/> {option}
@@ -55,6 +62,9 @@ export default function Exercise({id, question, model, answers, options, explana
       {draft.value.trim() && <CopyButton text={draft.value} label="Antwort kopieren"/>}
     </>}
     {!answers && draft.value.trim() && <CopyButton text={prompt} label="Korrekturprompt kopieren"/>}
+    {criteria?.length ? <details><summary>Bewertungskriterien</summary>
+      <ul className="steps">{criteria.map(criterion => <li key={criterion}>{criterion}</li>)}</ul>
+    </details> : null}
     {(model || answers) && <details><summary>Musterlösung</summary><p className="reading-text">{model ?? answers?.[0]}</p></details>}
     {(draft.error || attempts.error) && <p role="alert">Die Antwort konnte nicht gespeichert werden.</p>}
   </section>;

@@ -1,14 +1,9 @@
 import { useState } from 'react';
 import { useRecord } from '../hooks';
-import { words as dayOneWords } from '../data/tag01';
 import { Arabic } from './Exercise';
 
 type Card = {front: string; back: string; arabic: string; form?: string; example?: string};
-const dayOneCards = dayOneWords.map(([front, form, synonym, back, arabic, sentence]) => ({
-  front, back, arabic, form, example: synonym + ' · ' + sentence,
-}));
-
-export default function Flashcards({day = 1, words = dayOneCards}: {day?: number; words?: Card[]}) {
+export default function Flashcards({day, words}: {day: number; words: Card[]}) {
   const record = useRecord(day + ':flashcards', '[]');
   const awarded = useRecord(day + ':flashcards:mastered', '[]');
   const [reviewQueue, setReviewQueue] = useState<number[]>();

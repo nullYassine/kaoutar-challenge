@@ -1,5 +1,9 @@
 # Development status
 
+## JSON course integration
+
+The app uses the 30 daily records from the V16.0 content export in `src/data/course/`. The home and day navigation read the generated index. The module route loads each daily record on demand and uses its lessons, exercises, solutions and point values. Timer, result and flashcard storage keys stay compatible with earlier releases. Existing drafts keep their previous keys where the prompts and answer format match.
+
 ## 30-day course release
 
 - All 30 days and 210 module routes have lesson content. Days 02–30 have two grammar topics, 15 German–Arabic vocabulary items, five expressions, two bilingual reading texts, a listening exercise, a writing task, a speaking activity and a daily review.
